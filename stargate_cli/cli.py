@@ -90,11 +90,6 @@ def cli():
 )
 @click.option("--github-org", default=None, help="GitHub org. Auto-detected from `gh auth` if omitted.")
 @click.option(
-    "--mission-control",
-    default=None,
-    help="Mission control repo as owner/name. Default: <github-org>/stargate-mission-control.",
-)
-@click.option(
     "--visibility",
     type=click.Choice(["private", "public", "internal"]),
     default="private",
@@ -116,7 +111,6 @@ def init(
     spring_boot_version: str,
     repo_type: str,
     github_org: str | None,
-    mission_control: str | None,
     visibility: str,
     language: str,
     no_clone: bool,
@@ -138,7 +132,6 @@ def init(
         spring_boot_version=spring_boot_version,
         repo_type=repo_type,
         github_org=github_org or "",
-        mission_control_repo=mission_control or "",
         visibility=visibility,
         no_clone=no_clone,
         here=here,

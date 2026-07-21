@@ -5,8 +5,7 @@ Covers the three B8 fixes from spec issue #1:
   2. Binary files (non-UTF-8) are copied verbatim, no UnicodeDecodeError.
   3. {{KEY}} substitution works in both file content and path segments.
 
-Plus a smoke test that values_from_config exposes MISSION_CONTROL_REPO so
-the template can render the new caller URL (A9).
+Plus a smoke test that values_from_config exposes GITHUB_ORG.
 """
 from pathlib import Path
 
@@ -143,18 +142,9 @@ def test_render_tree_substitutes_in_path_and_content(tmp_path):
 # --- values_from_config: A9 --------------------------------------------------
 
 
-def test_values_from_config_exposes_mission_control_repo_default():
+def test_values_from_config_exposes_github_org():
     cfg = ScaffoldingConfig(app_name="x", github_org="myorg")
     cfg.derive()
     values = values_from_config(cfg)
-    assert values["MISSION_CONTROL_REPO"] == "myorg/stargate-mission-control"
-
-
-def test_values_from_config_respects_explicit_mission_control_repo():
-    cfg = ScaffoldingConfig(
-        app_name="x",
-        github_org="myorg",
-        mission_control_repo="custom-org/sg-mc",
-    )
-    cfg.derive()
-    assert values_from_config(cfg)["MISSION_CONTROL_REPO"] == "custom-org/sg-mc"
+    assert values["GITHUB_ORG"] == "myorg"
+    assert "MISSION_CONTROL_REPO" not in values
