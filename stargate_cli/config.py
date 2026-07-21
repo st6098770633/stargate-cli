@@ -27,6 +27,9 @@ class ScaffoldingConfig:
     github_org: str = ""
     visibility: str = "private"  # private | public | internal
 
+    # Mission control (the StarGate central workflows repo)
+    mission_control_repo: str = ""  # e.g. "myorg/stargate-mission-control"
+
     # Behavior
     no_clone: bool = False
     here: bool = False  # init in current dir (for existing projects)
@@ -50,6 +53,10 @@ class ScaffoldingConfig:
 
         if not self.description:
             self.description = f"StarGate service: {self.app_name}"
+
+        if not self.mission_control_repo and self.github_org:
+            # Default: <github-org>/stargate-mission-control
+            self.mission_control_repo = f"{self.github_org}/stargate-mission-control"
 
         # package_path is package_name with dots as path separators
         self.package_path = self.package_name.replace(".", "/")

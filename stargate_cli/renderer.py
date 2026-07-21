@@ -1,11 +1,18 @@
 """Template rendering: walk a template directory and substitute placeholders."""
 
 from pathlib import Path
-from typing import Dict
+from typing import Dict, Union
 
-# Placeholder syntax: {{KEY}}
 PLACEHOLDER_OPEN = "{{"
 PLACEHOLDER_CLOSE = "}}"
+
+# Path parts that should never be copied from a template into the generated
+# service. Each is a directory or file name matched against any segment of a
+# relative path.
+#
+# - .git: Git metadata; pack files are binary and crash UTF-8 decoding.
+# - target: Maven build output; should be regenerated, not copied.
+SKIP_PATH_PARTS = frozenset({".git", "target"})
 
 
 def render_text(text: str, values: Dict[str, str]) -> str:
@@ -22,18 +29,45 @@ def render_path(path: Path, values: Dict[str, str]) -> Path:
     return Path(*new_parts)
 
 
-def render_tree(src: Path, dst: Path, values: Dict[str, str]):
-    """Render the entire template tree from src to dst, substituting placeholders
-    in file contents AND in file/directory names.
+def should_skip(rel_path: Path) -> bool:
+    """Return True if any segment of rel_path is in SKIP_PATH_PARTS.
+
+    Matches any part (file or directory name), not just the leaf. A path like
+    `sub/.git/HEAD` or `api/target/classes` is therefore skipped.
+    """
+    return any(part in SKIP_PATH_PARTS for part in rel_path.parts)
+
+
+def _read_and_render(src_path: Path, values: Dict[str, str]) -> Union[str, bytes]:
+    """Read file bytes; substitute placeholders only if UTF-8 decodable.
+
+    Returns the rendered text for UTF-8 files, or the original bytes for
+    binary files (so images, .pack files, .jar, etc. survive the copy intact).
+    """
+    raw = src_path.read_bytes()
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw
+    return render_text(text, values)
+
+
+def render_tree(src: Path, dst: Path, values: Dict[str, str]) -> None:
+    """Render the entire template tree from src to dst.
+
+    Substitutes placeholders in file contents AND in file/directory names.
+    Skips any path containing `.git` or `target` as a segment. Binary files
+    (non-UTF-8) are copied verbatim without placeholder substitution.
 
     Constraint: 1 repo = 1 api + 1 service. The template's `api/` and
     `service-default/` are rendered as-is; no module expansion.
     """
     for src_path in src.rglob("*"):
-        # Compute relative path from src
         rel = src_path.relative_to(src)
 
-        # Substitute placeholders in path (handles {{PACKAGE_PATH}} in dir/file names)
+        if should_skip(rel):
+            continue
+
         new_rel = render_path(rel, values)
         dst_path = dst / new_rel
 
@@ -41,9 +75,11 @@ def render_tree(src: Path, dst: Path, values: Dict[str, str]):
             dst_path.mkdir(parents=True, exist_ok=True)
         else:
             dst_path.parent.mkdir(parents=True, exist_ok=True)
-            content = src_path.read_text(encoding="utf-8")
-            rendered = render_text(content, values)
-            dst_path.write_text(rendered, encoding="utf-8")
+            rendered = _read_and_render(src_path, values)
+            if isinstance(rendered, bytes):
+                dst_path.write_bytes(rendered)
+            else:
+                dst_path.write_text(rendered, encoding="utf-8")
 
 
 def values_from_config(config) -> Dict[str, str]:
@@ -57,4 +93,5 @@ def values_from_config(config) -> Dict[str, str]:
         "JAVA_VERSION": config.java_version,
         "SPRING_BOOT_VERSION": config.spring_boot_version,
         "REPO_TYPE": config.repo_type,
+        "MISSION_CONTROL_REPO": config.mission_control_repo,
     }
