@@ -87,11 +87,11 @@ def values_from_config(config) -> Dict[str, str]:
     return {
         "APP_NAME": config.app_name,
         "APP_DESCRIPTION": config.description,
+        "GITHUB_ORG": config.github_org,
         "PACKAGE_NAME": config.package_name,
         "PACKAGE_PATH": config.package_path,
         "GROUP_ID": config.group_id,
         "JAVA_VERSION": config.java_version,
         "SPRING_BOOT_VERSION": config.spring_boot_version,
         "REPO_TYPE": config.repo_type,
-        "MISSION_CONTROL_REPO": config.mission_control_repo,
     }
